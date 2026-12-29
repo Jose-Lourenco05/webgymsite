@@ -41,25 +41,47 @@ export default function ProfilePage({ profile, onSaved }: ProfilePageProps) {
   const [shoeSize, setShoeSize] = useState(user?.shoe_size ?? '');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+
+  // Fill the form if the profile arrives after the page has opened.
+  // Keyed on the id so a background refresh doesn't overwrite unsaved edits.
+  useEffect(() => {
+    if (!profile) return;
+    setFullName(profile.full_name ?? '');
+    setAddress(profile.address ?? '');
+    setPhone(profile.phone ?? '');
+    setTopSize(profile.top_size ?? '');
+    setBottomSize(profile.bottom_size ?? '');
+    setShoeSize(profile.shoe_size ?? '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile?.id]);
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
+    if (!user) return;
     setSaving(true);
-    await supabase
-      .from('profiles')
-      .update({
-        full_name: fullName,
-        address,
-        phone,
-        top_size: topSize || null,
-        bottom_size: bottomSize || null,
-        shoe_size: shoeSize || null,
-      })
-      .eq('id', user!.id);
-    await onSaved();
-    setSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 1500);
+    setSaveError(false);
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          full_name: fullName,
+          address,
+          phone,
+          top_size: topSize || null,
+          bottom_size: bottomSize || null,
+          shoe_size: shoeSize || null,
+        })
+        .eq('id', user.id);
+      if (error) throw error;
+      await onSaved();
+      setSaved(true);
+      setTimeout(() => setSaved(false), 1500);
+    } catch {
+      setSaveError(true);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const sizeBtn = (
@@ -198,9 +220,15 @@ export default function ProfilePage({ profile, onSaved }: ProfilePageProps) {
                 </div>
               </div>
 
+              {saveError && (
+                <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm text-red-300">
+                  {t.auth.genericError}
+                </p>
+              )}
+
               <button
                 type="submit"
-                disabled={saving}
+                disabled={saving || !user}
                 className="rounded-full bg-volt-400 py-2.5 font-display text-sm font-bold uppercase tracking-wide text-ink-950 transition hover:bg-volt-300 disabled:opacity-60"
               >
                 {saved ? t.profile.saved : saving ? t.profile.saving : t.profile.save}
@@ -218,6 +246,71 @@ export default function ProfilePage({ profile, onSaved }: ProfilePageProps) {
         <OrderHistory />
       )}
     </div>
+  );
+}
+
+interface RecommendationsProps {
+  topSize: string;
+  bottomSize: string;
+  shoeSize: string;
+}
+
+function Recommendations({ topSize, bottomSize, shoeSize }: RecommendationsProps) {
+  const { t, lang } = useI18n();
+
+  const sizeFor = (p: Product) => {
+    switch (p.category) {
+      case 'Tops':
+      case 'Hoodies':
+        return topSize;
+      case 'Leggings':
+      case 'Shorts':
+      case 'Pants':
+        return bottomSize;
+      case 'Sneakers':
+        return shoeSize;
+      default:
+        return '';
+    }
+  };
+
+  const hasSizes = Boolean(topSize || bottomSize || shoeSize);
+  const matches = PRODUCTS.filter((p) => p.sizes.includes(sizeFor(p)))
+    .sort((a, b) => b.rating - a.rating)
+    .slice(0, 4);
+
+  return (
+    <section className="self-start rounded-2xl border border-ink-800 bg-ink-900 p-6">
+      <h2 className="font-display text-lg font-semibold text-white">
+        {t.profile.recTitle}
+      </h2>
+      {!hasSizes || matches.length === 0 ? (
+        <p className="mt-3 text-sm text-zinc-500">
+          {hasSizes ? t.profile.recNone : t.profile.recNoSizes}
+        </p>
+      ) : (
+        <ul className="mt-4 flex flex-col gap-3">
+          {matches.map((p) => (
+            <li key={p.id} className="flex items-center gap-3">
+              <img
+                src={p.colors[0].images[0]}
+                alt={p.name[lang]}
+                loading="lazy"
+                className="h-20 w-16 shrink-0 rounded-lg bg-ink-800 object-cover"
+              />
+              <div className="min-w-0">
+                <p className="truncate font-display text-sm font-semibold text-white">
+                  {p.name[lang]}
+                </p>
+                <p className="text-xs text-zinc-500">
+                  {t.profile.recInYourSize} {sizeFor(p)}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
