@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Complaint, DbProduct, ProductChange } from '@/lib/types';
-import { AlertTriangle, Package, ScrollText, Save } from 'lucide-react';
+import type { Profile } from '@/lib/types';
+import { AlertTriangle, Package, ScrollText, Save, Users } from 'lucide-react';
+import { useI18n } from '@/i18n/I18nContext';
 
-type Tab = 'complaints' | 'stock' | 'changes';
+type Tab = 'complaints' | 'stock' | 'changes' | 'customers';
 
 const STATUS_OPTIONS = ['open', 'in_progress', 'resolved'] as const;
 
@@ -15,6 +17,10 @@ export default function AdminPanel() {
   const [stockDraft, setStockDraft] = useState<Record<string, { stock: number; price: number }>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [customers, setCustomers] = useState<Profile[] | null>(null);
+  const [customerDraft, setCustomerDraft] = useState<Record<string, { email: string; phone: string; full_name: string }>>({});
+  const [savedCustomer, setSavedCustomer] = useState<string | null>(null);
+  const { t } = useI18n();
 
   useEffect(() => {
     void supabase
@@ -41,6 +47,27 @@ export default function AdminPanel() {
       .order('created_at', { ascending: false })
       .limit(50)
       .then(({ data }) => setChanges((data as ProductChange[]) ?? []));
+
+    void supabase
+      .from('profiles')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .then(({ data }) => {
+        const rows = (data as Profile[]) ?? [];
+        setCustomers(rows);
+        setCustomerDraft(
+          Object.fromEntries(
+            rows.map((c) => [
+              c.id,
+              {
+                email: c.email ?? '',
+                phone: c.phone ?? '',
+                full_name: c.full_name ?? '',
+              },
+            ])
+          )
+        );
+      });
   }, []);
 
   const updateComplaint = async (id: string, patch: Partial<Complaint>) => {
@@ -72,6 +99,23 @@ export default function AdminPanel() {
     }
   };
 
+  const saveCustomer = async (id: string) => {
+    const draft = customerDraft[id];
+    if (!draft) return;
+    setSavingId(id);
+    await supabase
+      .from('profiles')
+      .update({
+        email: draft.email,
+        phone: draft.phone,
+        full_name: draft.full_name,
+      })
+      .eq('id', id);
+    setSavingId(null);
+    setSavedCustomer(id);
+    setTimeout(() => setSavedCustomer(null), 1500);
+  };
+
   const tabBtn = (key: Tab, label: string, Icon: typeof AlertTriangle) => (
     <button
       key={key}
@@ -93,6 +137,7 @@ export default function AdminPanel() {
       <div className="mt-6 flex gap-2">
         {tabBtn('complaints', 'Complaints', AlertTriangle)}
         {tabBtn('stock', 'Stock & Prices', Package)}
+        {tabBtn('customers', t.profile.customers, Users)}
         {tabBtn('changes', 'Change Log', ScrollText)}
       </div>
 
@@ -230,6 +275,113 @@ export default function AdminPanel() {
                       >
                         <Save className="h-3.5 w-3.5" />
                         {savedId === p.id ? 'Saved' : 'Save'}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {tab === 'customers' && (
+        <div className="mt-8 overflow-x-auto rounded-2xl border border-ink-800">
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead className="bg-ink-900 text-xs uppercase tracking-wider text-zinc-500">
+              <tr>
+                <th className="px-4 py-3">{t.profile.customerName}</th>
+                <th className="px-4 py-3">{t.profile.customerEmail}</th>
+                <th className="px-4 py-3">{t.profile.customerPhone}</th>
+                <th className="px-4 py-3">{t.profile.customerRole}</th>
+                <th className="px-4 py-3"></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-ink-800">
+              {customers === null && (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-zinc-500">
+                    Loading...
+                  </td>
+                </tr>
+              )}
+              {customers?.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-center text-zinc-500">
+                    {t.profile.noCustomers}
+                  </td>
+                </tr>
+              )}
+              {customers?.map((c) => {
+                const draft =
+                  customerDraft[c.id] ?? {
+                    email: c.email ?? '',
+                    phone: c.phone ?? '',
+                    full_name: c.full_name ?? '',
+                  };
+                return (
+                  <tr key={c.id} className="bg-ink-950/40">
+                    <td className="px-4 py-3">
+                      <input
+                        value={draft.full_name}
+                        onChange={(e) =>
+                          setCustomerDraft((prev) => ({
+                            ...prev,
+                            [c.id]: { ...draft, full_name: e.target.value },
+                          }))
+                        }
+                        className="w-36 rounded-lg border border-ink-700 bg-ink-950 px-2 py-1.5 text-white outline-none focus:border-volt-500"
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      <input
+                        type="email"
+                        value={draft.email}
+                        onChange={(e) =>
+                          setCustomerDraft((prev) => ({
+                            ...prev,
+                            [c.id]: { ...draft, email: e.target.value },
+                          }))
+                        }
+                        className="w-52 rounded-lg border border-ink-700 bg-ink-950 px-2 py-1.5 text-white outline-none focus:border-volt-500"
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      <input
+                        type="tel"
+                        value={draft.phone}
+                        onChange={(e) =>
+                          setCustomerDraft((prev) => ({
+                            ...prev,
+                            [c.id]: { ...draft, phone: e.target.value },
+                          }))
+                        }
+                        className="w-40 rounded-lg border border-ink-700 bg-ink-950 px-2 py-1.5 text-white outline-none focus:border-volt-500"
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${
+                          c.role === 'admin'
+                            ? 'bg-volt-400/15 text-volt-300'
+                            : 'bg-ink-800 text-zinc-300'
+                        }`}
+                      >
+                        {c.role}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <button
+                        onClick={() => void saveCustomer(c.id)}
+                        disabled={savingId === c.id}
+                        className={`flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition ${
+                          savedCustomer === c.id
+                            ? 'bg-emerald-500 text-white'
+                            : 'bg-volt-400 text-ink-950 hover:bg-volt-300'
+                        }`}
+                      >
+                        <Save className="h-3.5 w-3.5" />
+                        {savedCustomer === c.id ? t.profile.customerSaved : 'Save'}
                       </button>
                     </td>
                   </tr>

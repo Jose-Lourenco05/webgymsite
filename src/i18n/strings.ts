@@ -51,6 +51,7 @@ const en = {
     color: 'Color',
     size: 'Size',
     chooseSize: 'Choose a size to add to cart.',
+    loginToAdd: 'Sign in to buy',
     addToCart: 'Add to cart',
     added: 'Added',
     decrease: 'Decrease quantity',
@@ -164,6 +165,13 @@ const en = {
     orderTotal: 'Total',
     orderDate: 'Date',
     browse: 'Browse gear',
+    customers: 'Customers',
+    customerEmail: 'Email',
+    customerPhone: 'Phone',
+    customerName: 'Name',
+    customerRole: 'Role',
+    noCustomers: 'No registered customers yet.',
+    customerSaved: 'Saved!',
   },
   footer: {
     tagline:
@@ -230,6 +238,7 @@ const pt: typeof en = {
     color: 'Cor',
     size: 'Tamanho',
     chooseSize: 'Escolha um tamanho para adicionar ao carrinho.',
+    loginToAdd: 'Entre para comprar',
     addToCart: 'Adicionar ao carrinho',
     added: 'Adicionado',
     decrease: 'Diminuir quantidade',
@@ -345,6 +354,13 @@ const pt: typeof en = {
     orderTotal: 'Total',
     orderDate: 'Data',
     browse: 'Ver equipamento',
+    customers: 'Clientes',
+    customerEmail: 'Email',
+    customerPhone: 'Telefone',
+    customerName: 'Nome',
+    customerRole: 'Cargo',
+    noCustomers: 'Ainda não há clientes registados.',
+    customerSaved: 'Guardado!',
   },
   footer: {
     tagline:

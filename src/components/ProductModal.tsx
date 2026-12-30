@@ -1,6 +1,7 @@
-import { Check, Minus, Plus, ShoppingCart, Star, X } from 'lucide-react';
+import { Check, LogIn, Minus, Plus, ShoppingCart, Star, X } from 'lucide-react';
 import type { CartItem, Product } from '@/data/products';
 import { useI18n } from '@/i18n/I18nContext';
+import { useAuth } from '@/lib/AuthContext';
 import { useEffect, useState } from 'react';
 
 interface ProductModalProps {
@@ -15,6 +16,7 @@ export default function ProductModal({
   onAddToCart,
 }: ProductModalProps) {
   const { t, lang } = useI18n();
+  const { user, setAuthOpen } = useAuth();
   const [colorIdx, setColorIdx] = useState(0);
   const [imgIdx, setImgIdx] = useState(0);
   const [size, setSize] = useState<string | null>(null);
@@ -41,6 +43,11 @@ export default function ProductModal({
 
   const handleAdd = () => {
     if (!size) return;
+    if (!user) {
+      // Shopping requires an account: open the sign-in window instead.
+      setAuthOpen(true);
+      return;
+    }
     onAddToCart({
       productId: product.id,
       name: product.name[lang],
@@ -204,6 +211,10 @@ export default function ProductModal({
                 {added ? (
                   <>
                     <Check className="h-4 w-4" /> {t.modal.added}
+                  </>
+                ) : !user ? (
+                  <>
+                    <LogIn className="h-4 w-4" /> {t.modal.loginToAdd}
                   </>
                 ) : (
                   <>
