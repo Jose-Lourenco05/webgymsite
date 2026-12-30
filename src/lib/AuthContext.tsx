@@ -12,7 +12,6 @@ interface AuthContext {
   authOpen: boolean;
   setAuthOpen: (open: boolean) => void;
   refreshProfile: () => Promise<void>;
-  claimAdmin: () => Promise<boolean>;
   signOut: () => Promise<void>;
 }
 
@@ -59,13 +58,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, [session, refreshProfile]);
 
-  const claimAdmin = async () => {
-    const { error } = await supabase.rpc('promote_first_admin');
-    if (error) return false;
-    await refreshProfile();
-    return true;
-  };
-
   const signOut = async () => {
     await supabase.auth.signOut();
   };
@@ -80,7 +72,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
         authOpen,
         setAuthOpen,
         refreshProfile,
-        claimAdmin,
         signOut,
       }}
     >

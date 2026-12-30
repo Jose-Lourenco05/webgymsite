@@ -102,6 +102,12 @@ const en = {
       'That password is too easy to guess. Please choose a stronger one (mix letters, numbers, symbols).',
     accountExists:
       'An account with this email may already exist. Try signing in instead.',
+    customerLogin: 'Customer',
+    adminLogin: 'Admin',
+    adminSignupHint:
+      'Admin access: only the very first account can claim the admin role. Accounts created afterwards stay customers.',
+    notAdminError:
+      'Admin access denied: an admin account already exists and only admins can approve new ones.',
   },
   complaints: {
     title: 'Complaints Book',
@@ -275,6 +281,12 @@ const pt: typeof en = {
       'Essa palavra-passe é demasiado fácil de adivinhar. Escolha uma mais forte (junte letras, números e símbolos).',
     accountExists:
       'Pode já existir uma conta com este email. Tente iniciar sessão.',
+    customerLogin: 'Cliente',
+    adminLogin: 'Administrador',
+    adminSignupHint:
+      'Acesso de administrador: apenas a primeira conta pode obter o cargo de administrador. As contas criadas depois ficam clientes.',
+    notAdminError:
+      'Acesso de administrador negado: já existe uma conta de administrador e só os administradores podem aprovar novas.',
   },
   complaints: {
     title: 'Livro de Reclamações',
